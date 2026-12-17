@@ -1,0 +1,13 @@
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+_minted-*/
+*.pyg
+*.listing
+Misc/PrintServer/print.db
+Misc/PrintServer/uploads/
+Misc/PrintServer/accounts.tsv

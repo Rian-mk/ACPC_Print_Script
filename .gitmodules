@@ -1,0 +1,3 @@
+[submodule "domjudge/containerized-DOMjudge"]
+	path = domjudge/containerized-DOMjudge
+	url = https://github.com/aut-icpc/containerized-DOMjudge.git

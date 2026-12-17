@@ -1,0 +1,19 @@
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+
+# internal interface
+-A INPUT -i lo -j ACCEPT
+-A OUTPUT -o lo -j ACCEPT
+
+# allow all outbound
+-A INPUT -s 172.23.128.26 -j ACCEPT
+-A OUTPUT -d 172.23.128.26 -j ACCEPT
+-A INPUT -s 172.23.134.40 -j ACCEPT
+-A OUTPUT -d 172.23.134.40 -j ACCEPT
+-A INPUT -s 172.23.135.151 -j ACCEPT
+-A OUTPUT -d 172.23.135.151 -j ACCEPT
+
+
+COMMIT

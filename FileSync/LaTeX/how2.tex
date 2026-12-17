@@ -1,0 +1,149 @@
+\documentclass[12pt,a4paper,landscape]{article}
+
+% ----- Packages -----
+\usepackage{graphicx}       % For logo image
+\usepackage{fancyhdr}       % For header and footer
+\usepackage{fontspec}       % For custom fonts (XeLaTeX/LuaLaTeX)
+\usepackage{geometry}       % Page margins
+\usepackage{setspace}       % Line spacing
+\usepackage{enumitem}
+\usepackage{xcolor}    
+\usepackage{hyperref}
+\usepackage{import}
+\usepackage{float}          % For figure placement
+
+% ------ Inputs ------
+\import{envs/}{Terminal}%for Ubuntu terminal
+\import{envs/}{Maccode}
+% ------ Colors ------
+\pagecolor[HTML]{FFFFFF}
+
+% ----- Directories -----
+\graphicspath{{./images/}}
+
+% ----- Page Setup -----
+\geometry{margin=1in}
+\setstretch{1.2}
+
+% ----- Font Setup -----
+\setmainfont[
+    Path = ./fonts/,
+    Extension = .ttf,
+    BoldFont = *-Bold,
+    ItalicFont = *-Italic,
+    BoldItalicFont = *-BoldItalic
+]{Times}
+
+% ----- Header and Footer -----
+\pagestyle{fancy}
+\fancyhf{}
+
+% Header
+\fancyhead[L]{\textbf{ACPC Knowldege Sharing}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Footer: page number on the right, with line above
+\fancyfoot[R]{\thepage}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ---- Custom footer content ONLY for one page ----
+\fancypagestyle{P4}{ %name
+    \fancyhf{}
+    \fancyhead[L]{\textbf{ACPC Knowldege Sharing}} % title
+    \renewcommand{\headrulewidth}{0.4pt}
+    \fancyfoot[R]{\thepage} %page number
+    \renewcommand{\footrulewidth}{0.4pt}
+    \fancyfoot[L]{\vspace*{-0.7cm}\small[1] Infrastructure as Code} %text
+}
+
+% ------ Commands -------
+\newcommand{\RNum}[1]{\uppercase\expandafter{\romannumeral #1\relax}}
+\newcommand{\displaysection}[1]{%
+    \vspace{1em}
+    \hspace*{-2.2cm}{\Large\bfseries \thesection \hspace{.5cm} #1\par}
+    \vspace{0.5em}
+}
+
+% ----- Document -----
+\begin{document}
+
+% Title Page
+\begin{center}
+    \vspace*{1cm}
+    \includegraphics[width=0.5\textwidth, height=.5\textheight]{ACPClogo.jpg}
+
+    \vspace{0.5cm}
+    {\LARGE \textbf{ACPC \\Knowldege Sharing}}
+    \vspace{2.3cm}
+
+    \thispagestyle{empty}
+    
+\end{center}
+
+\vspace{1cm}
+\newpage
+\section{What should we use}
+we used SSHFS to mount a certain directory from users desktop to a given directory in file server.
+\newpage
+\section{How to do that}
+there are several steps to do this:
+\begin{enumerate}
+    \item chroot a directory for that user(Optional but good for security to not allow them perfrom path traversal attack)
+    \item create directories per each team
+    \item use given commands in building image process(Optional for automation) to mount directories 
+\end{enumerate}
+\newpage
+\subsection{create directories per each team}
+user creation and chroot are two simple commands that everyone can do.
+this part is to tell some criticall stuff.
+there is a possibility that they might use that directory to fill entire disk, so we should set a limit. and we do that like this:
+first we need a(an if you don't read \texttt{"."}) .img file per each user to mount their directory on it.
+    first I consider you did chroot so I address from \texttt{"/"}
+    then you need to create a limited \texttt{.img} file via this command:  
+    \vspace{3.3cm}
+    \begin{figure}[H]
+        \begin{shellfour}{ssc@judge-3}{:}{/}{\$}
+            dd if=/dev/zero of=/srv/sftp/user1.img bs=1M count=50\\
+            mkfs.ext4 /srv/sftp/user1.img\\
+            mkdir user1\\
+            mount -o loop user1.img user1            
+        \end{shellfour}
+    \end{figure}
+    this code will first create \texttt{50} section each worth of \texttt{ 1M} .img which contains only null bytes from \texttt{/dev/zero}.
+    then it will make a filesystem from that .img and then we mount it on every user directory.\\
+    After these you have your directories ready. now you need to connect to these directories from client terminal which you can do it. using this given command:
+    \vspace{2.7cm}
+
+    \begin{figure}[H]
+        \begin{shellfour}{ssc@judge-3}{:}{/}{\$}
+            sshfs <USER>@<HOST>:<REMOTE PATH> <LOCAL PATH> \textbackslash \\
+            -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,cache=yes \textbackslash \\
+            -o uid=\$(id -u),gid=\$(id -g),umask=022
+        \end{shellfour}
+    \end{figure}
+
+    First line are your credentials and second line are some settings which they are critical.
+    \newpage
+    \subsection{Using commands in image builing process}
+    You should use this code or something similar to make ACPC images so contestants can use \texttt{acpclogin} and input their credentials and have their repository:
+    \begin{macshellbox}
+        \vspace*{.4cm}
+        // this is part of the script just for SSHFS and not entire code\\‌\\
+        snprintf(\\
+        mount\_cmd, sizeof(mount\_cmd),\\
+        "bash -c \"sshfs \%s@\%s:/\%s \%s "\\
+        "-o password\_stdin,reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,cache=yes,"\\
+        "StrictHostKeyChecking=no,UserKnownHostsFile=/dev/null,"\\
+        "uid=\%d,gid=\%d,umask=022 <<< '\%s'\"",\\
+        REMOTE\_USER, REMOTE\_HOST, path, MOUNT\_POINT,\\
+        getuid(), getgid(), SSHFS\_FIXED\_PASSWORD\\
+    );\\
+        \vspace*{.2cm}
+
+    int ret = system(mount\_cmd);\\
+    if (ret != 0) {\\
+        fprintf(stderr, "sshfs mount failed with code \%d\textbackslash n", ret);\\
+        return 1;\\
+    }
+    \end{macshellbox}
+\end{document}

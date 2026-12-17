@@ -1,0 +1,87 @@
+% ./envs/Terminal.tex  (fixed header positioning & sizing)
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{xparse}
+\usepackage{tikz} % needed for overlay drawing
+\tcbuselibrary{skins,breakable,hooks} % <-- enable enhanced/overlay features
+
+% --- Colors
+\definecolor{terminalheader}{RGB}{30,30,30} % dark gray header
+\definecolor{terminalbg}{RGB}{56,4,40}     % purple background
+\definecolor{terminaltext}{RGB}{255,255,255}
+\definecolor{prefixgreen}{RGB}{0,200,0}
+\definecolor{prefixblue}{RGB}{0,128,255}
+
+% --- Prefix storage
+\newcommand{\shellPrefixOne}{}%
+\newcommand{\shellPrefixTwo}{}%
+\newcommand{\shellPrefixThree}{}%
+\newcommand{\shellPrefixFour}{}%
+
+% --- User command to set four prefixes
+\newcommand{\setshellprefixes}[4]{%
+  \def\shellPrefixOne{#1}%
+  \def\shellPrefixTwo{#2}%
+  \def\shellPrefixThree{#3}%
+  \def\shellPrefixFour{#4}%
+}
+
+% --- Default empty
+\setshellprefixes{}{}{}{}
+
+% --- Internal helper: colored prefix
+\newcommand{\ShellPrefix}{%
+  \noindent
+  {\ttfamily%
+    \textcolor{prefixgreen}{\shellPrefixOne}%
+    \textcolor{terminaltext}{\shellPrefixTwo}%
+    \textcolor{prefixblue}{\shellPrefixThree}%
+    \textcolor{terminaltext}{\shellPrefixFour}\space
+  }%
+}
+
+% --- Terminal environment
+% This version uses a TikZ overlay to draw a full-width header bar
+% at the very top of the box (so it spans the entire box width).
+% The `top` key reserves space for the header, and `overlay first`
+% ensures the header is drawn behind the content.
+\NewDocumentEnvironment{shell}{+b}{%
+  \begin{tcolorbox}[
+    enhanced,
+    overlay={%
+      \begin{tikzpicture}[overlay]
+        % Clip header to rounded corners
+        \path[clip] (frame.north west) rectangle ([yshift=-8mm]frame.north east);
+        \fill[terminalheader, rounded corners=3mm] (frame.north west) rectangle ([yshift=-8mm]frame.north east);
+      \end{tikzpicture}
+    },
+    colback=terminalbg,
+    colframe=terminalheader,
+    boxrule=1pt,
+    arc=3mm,               
+    left=3mm,
+    right=3mm,
+    top=8mm,
+    bottom=3mm,
+    before skip=10pt,
+    after skip=10pt,
+    fontupper=\ttfamily\color{terminaltext},
+  ]
+    \begingroup
+      \parindent=0pt
+      \ttfamily
+      \color{terminaltext}
+      \obeylines
+      \let\\\par
+      \everypar={\ShellPrefix}
+      \noindent #1\par
+    \endgroup
+  \end{tcolorbox}
+}{}
+
+% --- Convenience: shellfour
+\NewDocumentEnvironment{shellfour}{m m m m +b}{%
+  \setshellprefixes{#1}{#2}{#3}{#4}%
+  \begin{shell}#5\end{shell}%
+}{% nothing to do at end
+}

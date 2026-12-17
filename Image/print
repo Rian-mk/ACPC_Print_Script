@@ -1,0 +1,19 @@
+#!/bin/bash
+# Usage: print /path/to/code.cpp
+# Install on image:  sudo cp print /usr/local/bin/print && sudo chmod 755 /usr/local/bin/print
+API_URL="http://172.23.135.151:8080/api/submit"
+
+[ $# -eq 1 ] || { echo "Usage: print /path/to/file"; exit 2; }
+FILE="$1"
+[ -r "$FILE" ] || { echo "Error: cannot read '$FILE'"; exit 4; }
+CREDS="$HOME/.credentials"
+[ -r "$CREDS" ] || { echo "Error: run acpclogin first"; exit 3; }
+
+USERNAME=$(grep -m1 '^username=' "$CREDS" | cut -d= -f2-)
+PASSWORD=$(grep -m1 '^password=' "$CREDS" | cut -d= -f2-)
+
+RESP=$(curl -s --max-time 20 -w '\n%{http_code}' \
+  -F "team_name=$USERNAME" -F "username=$USERNAME" -F "password=$PASSWORD" \
+  -F "file=@$FILE" "$API_URL") || { echo "Error: cannot reach print server"; exit 6; }
+CODE=$(echo "$RESP" | tail -n1); BODY=$(echo "$RESP" | sed '$d')
+if [ "$CODE" = "200" ]; then echo "Sent for printing ✓  $BODY"; else echo "Failed (HTTP $CODE): $BODY"; exit 6; fi

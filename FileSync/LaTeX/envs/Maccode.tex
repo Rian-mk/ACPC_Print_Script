@@ -1,0 +1,49 @@
+% macshell.tex - Mac-style terminal environment definition for \input
+
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{etoolbox}
+
+% Load tcolorbox libraries that provide 'listing only' etc.
+\tcbuselibrary{listings,skins} % <- the important line
+
+% Define macOS window button colors
+\definecolor{macred}{HTML}{FF5F57}
+\definecolor{macyellow}{HTML}{FEBC2E}
+\definecolor{macgreen}{HTML}{28C840}
+
+% Define the macOS-style terminal box
+\newtcolorbox{macshellbox}[1][]{
+  enhanced,
+  colback=black!85,
+  colframe=black!80,
+  boxrule=0.4pt,
+  arc=3mm,
+  top=10pt,
+  bottom=5pt,
+  left=10pt,
+  right=10pt,
+  before skip=10pt,
+  after skip=10pt,
+  fontupper=\ttfamily\footnotesize\color{white},
+  overlay={
+    % Draw window control buttons (relative to the box frame)
+    \node[circle, fill=macred,   minimum size=8pt, inner sep=0pt] at ([xshift=12pt,yshift=-9pt]frame.north west) {};
+    \node[circle, fill=macyellow,minimum size=8pt, inner sep=0pt] at ([xshift=26pt,yshift=-9pt]frame.north west) {};
+    \node[circle, fill=macgreen, minimum size=8pt, inner sep=0pt] at ([xshift=40pt,yshift=-9pt]frame.north west) {};
+  },
+  listing only, % requires tcbuselibrary{listings}
+  listing options={
+    basicstyle=\ttfamily\footnotesize\color{white},
+    breaklines=true,
+    showstringspaces=false,
+    aboveskip=5pt,
+    belowskip=0pt,
+    columns=fullflexible,
+  },
+  #1
+}
+
+% User-level environment
+\newenvironment{macshell}{\begin{macshellbox}}{\end{macshellbox}}
